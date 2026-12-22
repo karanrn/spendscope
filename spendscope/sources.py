@@ -36,9 +36,10 @@ def read_rows(src: dict, columns: dict | None = None) -> tuple[list[list], str]:
 
 
 def skipped_sheet(title: str, src: dict) -> bool:
-    """Summary tabs hold derived totals, not expenses."""
+    """Summary tabs hold derived totals, not expenses. Tabs starting with "_" hold app data
+    (the mobile app's `_spendscope` tab of budgets and additional labels)."""
     skip = src.get("skip_worksheets", ["Summary"])
-    return norm(title).lower() in {norm(s).lower() for s in skip}
+    return norm(title).startswith("_") or norm(title).lower() in {norm(s).lower() for s in skip}
 
 
 # ----------------------------------------------------------------- local files

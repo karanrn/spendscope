@@ -29,3 +29,7 @@ statements/
 *.xlsx
 *.xlsm
 !spendscope/templates/expenses-template.xlsx
+
+# Android signing keys
+*.jks
+*.keystore

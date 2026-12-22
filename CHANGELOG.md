@@ -4,6 +4,12 @@ All notable changes are listed here. Versions follow [semantic versioning](https
 
 ## Unreleased
 
+### Added
+- A mobile app for Android and iOS (`mobile/`, React Native). It adds and shows expenses offline and syncs them with the yearly Google Sheets. See [docs/mobile-google-setup.md](docs/mobile-google-setup.md).
+
+### Changed
+- Tabs whose names start with `_` are skipped on import. The mobile app keeps budgets and additional labels in a `_spendscope` tab.
+
 ## 0.2.0
 
 Easier to set up and use outside India.

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- the API key is restricted to this site, which Google checks from the Referer: send the origin only -->
+<meta name="referrer" content="strict-origin">
+<title>SpendScope: choose your expense Sheets</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.45 system-ui, sans-serif; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; }
+  main { max-width: 26rem; text-align: center; }
+  button { font: inherit; padding: .7em 1.4em; border-radius: 8px; border: 0; background: #1a73e8; color: #fff; }
+  .muted { opacity: .7; font-size: .9em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Choose your expense Sheets</h1>
+  <p id="status">Opening Google Drive…</p>
+  <p><button id="again" hidden>Open the Picker again</button></p>
+  <p class="muted">SpendScope gets access only to the Sheets you choose here. This page keeps nothing:
+    it hands the choice back to the app.</p>
+</main>
+<script>
+  // Opened by the SpendScope app with #token=…&key=…&appId=…&redirect=spendscope://picked.
+  // The access token stays in the fragment (never sent to a server) and is wiped from the URL.
+  const params = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, '', location.pathname);
+  const token = params.get('token'), key = params.get('key'), appId = params.get('appId');
+  const redirect = params.get('redirect') || '';
+  const status = document.getElementById('status'), again = document.getElementById('again');
+
+  function back(hash) {
+    if (!/^spendscope:\/\//.test(redirect)) { status.textContent = 'Return to the SpendScope app.'; return; }
+    location.href = redirect + '#' + hash;
+  }
+
+  function show() {
+    const view = new google.picker.DocsView(google.picker.ViewId.SPREADSHEETS)
+      .setMode(google.picker.DocsViewMode.LIST)
+      .setQuery(params.get('query') || '');
+    new google.picker.PickerBuilder()
+      .addView(view)
+      .enableFeature(google.picker.Feature.MULTISELECT_ENABLED)
+      .setOAuthToken(token)
+      .setDeveloperKey(key)
+      .setAppId(appId)
+      .setTitle('Your “Expenses YYYY” Sheets')
+      .setCallback((data) => {
+        const action = data[google.picker.Response.ACTION];
+        if (action === google.picker.Action.PICKED) {
+          const ids = data[google.picker.Response.DOCUMENTS].map((d) => d[google.picker.Document.ID]);
+          status.textContent = 'Done. Returning to SpendScope…';
+          back('ids=' + encodeURIComponent(ids.join(',')));
+        } else if (action === google.picker.Action.CANCEL) {
+          back('cancelled=1');
+        }
+      })
+      .build()
+      .setVisible(true);
+    status.textContent = 'Choose one or more Sheets.';
+    again.hidden = false;
+  }
+
+  if (!token || !key || !appId) {
+    status.textContent = 'Open this page from the SpendScope app.';
+  } else {
+    const s = document.createElement('script');
+    s.src = 'https://apis.google.com/js/api.js';
+    s.onload = () => gapi.load('picker', show);
+    s.onerror = () => { status.textContent = 'Could not reach Google. Check your connection and try again.'; };
+    document.head.appendChild(s);
+    again.onclick = show;
+  }
+</script>
+</body>
+</html>

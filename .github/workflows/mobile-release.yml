@@ -1,0 +1,112 @@
+# Build the Android APK and attach it to a GitHub Release when a mobile version tag is pushed
+# (set "version" in mobile/package.json, then git tag mobile-v0.1.0 && git push origin mobile-v0.1.0).
+# CLI releases use v* tags (release.yml); the two are versioned separately.
+#
+# Builds with Gradle on the runner (no Expo account needed) and signs with the release key from
+# the repository secrets. docs/mobile-google-setup.md says how to make the key and set them:
+#   secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#   variables: EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID, EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+#              EXPO_PUBLIC_GOOGLE_PROJECT_NUMBER, EXPO_PUBLIC_GOOGLE_PICKER_API_KEY, EXPO_PUBLIC_PICKER_URL
+name: mobile release
+
+on:
+  push:
+    tags: ["mobile-v*"]
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # to create the release and upload the APK
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      # not secrets (they ship inside the app); baked into the bundle at build time
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+      EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID }}
+      EXPO_PUBLIC_GOOGLE_PROJECT_NUMBER: ${{ vars.EXPO_PUBLIC_GOOGLE_PROJECT_NUMBER }}
+      EXPO_PUBLIC_GOOGLE_PICKER_API_KEY: ${{ vars.EXPO_PUBLIC_GOOGLE_PICKER_API_KEY }}
+      EXPO_PUBLIC_PICKER_URL: ${{ vars.EXPO_PUBLIC_PICKER_URL }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the app version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "mobile-v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != mobile/package.json version $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Check the signing key and Google settings are set
+        run: |
+          missing=""
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD \
+                      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          [ -z "$missing" ] || { echo "::error::Set these repository secrets/variables first:$missing"; exit 1; }
+          [ -n "$EXPO_PUBLIC_GOOGLE_PICKER_API_KEY" ] || echo "::warning::No Picker API key: the APK won't offer 'Choose existing Sheets'."
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      # the template test compares the app's workbook with spendscope.template's
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r ../requirements.txt
+
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run template
+      - run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Build the release APK
+        working-directory: mobile/android
+        # phones only (arm); emulators on x86 can install a development build instead
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      - name: Sign with the release key
+        run: |
+          ks="$RUNNER_TEMP/release.jks"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ks"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          apk="$RUNNER_TEMP/SpendScope-$VERSION.apk"
+          "$tools/apksigner" sign --ks "$ks" --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+            --out "$apk" android/app/build/outputs/apk/release/app-release.apk
+          rm -f "$ks"
+          # the SHA-1 must be registered as an Android OAuth client, or Google sign-in fails
+          "$tools/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/certs.txt"
+          grep -q "SHA-1" "$RUNNER_TEMP/certs.txt"
+          (cd "$RUNNER_TEMP" && sha256sum "SpendScope-$VERSION.apk" > "SpendScope-$VERSION.apk.sha256")
+          echo "APK=$apk" >> "$GITHUB_ENV"
+          echo "SHA1=$(grep -m1 'SHA-1' "$RUNNER_TEMP/certs.txt" | awk '{print $NF}')" >> "$GITHUB_ENV"
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<NOTES
+          SpendScope for Android $VERSION.
+
+          **Install:** download \`SpendScope-$VERSION.apk\` on your phone, open it, and allow your browser or Files app to
+          install unknown apps when Android asks. To update, install the newer APK over this one; your data stays.
+
+          Signing certificate SHA-1: \`$SHA1\` (check it matches the previous release's before updating).
+          Checksum: \`SpendScope-$VERSION.apk.sha256\`.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" "$APK" "$APK.sha256" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "SpendScope for Android $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

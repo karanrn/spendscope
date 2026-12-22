@@ -1,5 +1,7 @@
+import json
 import unittest
 from datetime import date, datetime
+from pathlib import Path
 
 from spendscope import SpendScopeError
 from spendscope.parsing import header_key, parse_amount, parse_date, to_records
@@ -104,6 +106,23 @@ class SourceHelperTests(unittest.TestCase):
     def test_summary_tab_is_skipped(self):
         self.assertTrue(skipped_sheet(" summary ", {}))
         self.assertFalse(skipped_sheet("Jan26", {}))
+
+    def test_app_data_tabs_are_skipped(self):
+        self.assertTrue(skipped_sheet("_spendscope", {"skip_worksheets": []}))
+
+
+class GoldenFixtureTests(unittest.TestCase):
+    """tests/fixtures/row_keys.json is also checked by the mobile app's parser (mobile/src/core),
+    so both produce the same records and row keys from the same Sheet rows."""
+
+    def test_records_match_shared_fixture(self):
+        fixture = json.loads((Path(__file__).parent / "fixtures" / "row_keys.json").read_text("utf-8"))
+        rows = [SheetRow(r, f"t:{i}") for i, r in enumerate(fixture["rows"], 1)]
+        records, skipped, failures = to_records(rows, fixture["config"])
+        fields = fixture["records"][0].keys()
+        self.assertEqual([{k: r[k] for k in fields} for r in records], fixture["records"])
+        self.assertEqual(skipped, fixture["skipped"])
+        self.assertEqual([f["reason"] for f in failures], fixture["failures"])
 
 
 if __name__ == "__main__":

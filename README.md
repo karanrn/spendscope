@@ -248,6 +248,20 @@ The tables are:
 - `income` (statement deposits, with `import_deposits`)
 - `sync_runs`
 
+## Mobile app
+
+`mobile/` holds a SpendScope app for Android and iOS, built with React Native and Expo. It adds and shows expenses on the phone and keeps them in the same yearly `Expenses YYYY` Google Sheets the CLI reads, so the phone, your other devices and the desktop dashboard all see the same data.
+
+- **Offline first.** Expenses are saved on the device straight away. They go to the Sheet when the app syncs: when you open it, when you pull to refresh or tap **Sync now**, and about once a day in the background. iOS decides when background work runs, so opening the app is the reliable trigger.
+- **The Sheet is the ledger.** New expenses are added to the right month tab. When a tab nears the end of its totals range, the app inserts rows inside the range so `SUM` and `FILTER` keep counting. Edits made in the Sheet appear in the app. If you edit a row on the phone that someone also changed in the Sheet, the Sheet's version wins, and the app says how many changes it dropped.
+- **Sign in with one tap.** The app asks only for Google's `drive.file` permission: it sees the Sheets it creates and the ones you pick in the Google Picker, nothing else in your Drive. During setup it can create this year's workbook from the template, with the Summary chart and the Label dropdown, or you can pick the Sheets you already have.
+- **Budgets and additional labels** sync between devices through a hidden `_spendscope` tab in your newest workbook. The CLI skips any tab whose name starts with `_`.
+- **Not in v1:** reading bank SMS (iOS doesn't allow it, and Google Play restricts it), bank statement import, and finding Sheets automatically without picking them.
+
+**Installing on Android:** each release whose tag starts with `mobile-v` on the [Releases page](https://github.com/karanrn/spendscope/releases) has a `SpendScope-<version>.apk`. Download it on your phone and open it; Android asks you to allow your browser or Files app to install unknown apps. To update, install the newer APK over the old one, and your data stays. The release notes give the signing certificate's SHA-1, so you can check it hasn't changed.
+
+The app isn't in the Play Store or App Store yet, and there is no iOS release. To build it yourself, see [docs/mobile-google-setup.md](docs/mobile-google-setup.md) and [CONTRIBUTING.md](CONTRIBUTING.md#mobile-app).
+
 ## Troubleshooting
 
 Start with `python -m spendscope doctor`. It names the config it found, checks each setting, reads the source, and says what to change. Other common problems:

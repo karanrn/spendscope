@@ -45,3 +45,24 @@ jobs:
           spendscope init --source file --region us
           spendscope doctor
           spendscope report --config demo/config.toml
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      # the template test compares the app's workbook with spendscope.template's, XML for XML
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r ../requirements.txt
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test

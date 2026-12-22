@@ -1,0 +1,229 @@
+{
+ "_comment": "Shared by tests/test_parsing.py and mobile/src/core/__tests__: both parsers must produce these records. Regenerate only on a deliberate parsing change.",
+ "config": {
+  "columns": {
+   "date": "Date",
+   "amount": "Expense",
+   "category": "Label",
+   "description": "Item"
+  },
+  "parsing": {
+   "date_formats": [
+    "%d/%m/%Y",
+    "%Y-%m-%d"
+   ],
+   "currency_symbol": "₹",
+   "currency_code": "INR"
+  }
+ },
+ "rows": [
+  [
+   "Date",
+   "Expense(INR)",
+   "Item",
+   "Label",
+   "",
+   "Month",
+   "January"
+  ],
+  [
+   "2026-01-02",
+   450,
+   "Swiggy dinner",
+   "Food",
+   "",
+   "Total",
+   "12345"
+  ],
+  [
+   "2026-01-02",
+   50,
+   "Coffee",
+   "food",
+   "",
+   "Investments",
+   "0"
+  ],
+  [
+   "2026-01-02",
+   50,
+   "Coffee",
+   "Food"
+  ],
+  [
+   "",
+   "₹1,250.50",
+   "Groceries  at  store",
+   "grocery"
+  ],
+  [
+   46027,
+   "Rs. 99",
+   "Bus",
+   "misc"
+  ],
+  [
+   "05/01/2026",
+   "INR 1,000",
+   "Electricity",
+   "rent and bills"
+  ],
+  [
+   "2026-01-06",
+   0,
+   "Zero row",
+   "Misc"
+  ],
+  [
+   "2026-01-07",
+   12.345,
+   "Rounded",
+   ""
+  ],
+  [
+   "2026-01-08",
+   "(200)",
+   "Refund",
+   "Misc"
+  ],
+  [
+   "Total",
+   2000,
+   "",
+   ""
+  ],
+  [
+   "2026-01-09",
+   300,
+   "Petrol fill",
+   "Petrol"
+  ],
+  [],
+  [
+   "2026-01-10",
+   "",
+   "",
+   ""
+  ],
+  [
+   "2026-01-11",
+   "lots",
+   "Bad amount",
+   "Misc"
+  ]
+ ],
+ "records": [
+  {
+   "date": "2026-01-02",
+   "month": "2026-01",
+   "year": 2026,
+   "amount": 450.0,
+   "category": "Food",
+   "subcategory": null,
+   "description": "Swiggy dinner",
+   "payment": null,
+   "extra": "{\"Month\": \"Total\", \"January\": \"12345\"}",
+   "row_key": "b9a4b65fab1fa24bee955adcf8695d314b76d373"
+  },
+  {
+   "date": "2026-01-02",
+   "month": "2026-01",
+   "year": 2026,
+   "amount": 50.0,
+   "category": "Food",
+   "subcategory": null,
+   "description": "Coffee",
+   "payment": null,
+   "extra": "{\"Month\": \"Investments\", \"January\": \"0\"}",
+   "row_key": "7a0b00d563411081336e77b9f8f6b496f6cfc88d"
+  },
+  {
+   "date": "2026-01-02",
+   "month": "2026-01",
+   "year": 2026,
+   "amount": 50.0,
+   "category": "Food",
+   "subcategory": null,
+   "description": "Coffee",
+   "payment": null,
+   "extra": null,
+   "row_key": "0087fb63d4250b0aa28da8db4f3899b75fbbd542"
+  },
+  {
+   "date": "2026-01-02",
+   "month": "2026-01",
+   "year": 2026,
+   "amount": 1250.5,
+   "category": "Grocery",
+   "subcategory": null,
+   "description": "Groceries at store",
+   "payment": null,
+   "extra": null,
+   "row_key": "c31cefcb426c056eefef26b6524450d8b61d163a"
+  },
+  {
+   "date": "2026-01-05",
+   "month": "2026-01",
+   "year": 2026,
+   "amount": 99.0,
+   "category": "Misc",
+   "subcategory": null,
+   "description": "Bus",
+   "payment": null,
+   "extra": null,
+   "row_key": "20e76e0841de29ef4c7d9c13dc2054265b7cf48d"
+  },
+  {
+   "date": "2026-01-05",
+   "month": "2026-01",
+   "year": 2026,
+   "amount": 1000.0,
+   "category": "Rent And Bills",
+   "subcategory": null,
+   "description": "Electricity",
+   "payment": null,
+   "extra": null,
+   "row_key": "64c58650d21f24149dde7308347fef725e397a87"
+  },
+  {
+   "date": "2026-01-07",
+   "month": "2026-01",
+   "year": 2026,
+   "amount": 12.35,
+   "category": "Uncategorized",
+   "subcategory": null,
+   "description": "Rounded",
+   "payment": null,
+   "extra": null,
+   "row_key": "cb5dbf431353fe87f712006270e3a1c3ef22041a"
+  },
+  {
+   "date": "2026-01-08",
+   "month": "2026-01",
+   "year": 2026,
+   "amount": -200.0,
+   "category": "Misc",
+   "subcategory": null,
+   "description": "Refund",
+   "payment": null,
+   "extra": null,
+   "row_key": "6a9d384c02067a37bde02c870d70c61bc20bb6d3"
+  },
+  {
+   "date": "2026-01-09",
+   "month": "2026-01",
+   "year": 2026,
+   "amount": 300.0,
+   "category": "Petrol",
+   "subcategory": null,
+   "description": "Petrol fill",
+   "payment": null,
+   "extra": null,
+   "row_key": "25b4d9a2e25b201fc8982ea09b0785ee753454bc"
+  }
+ ],
+ "skipped": 5,
+ "failures": [
+  "unparseable amount"
+ ]
+}
